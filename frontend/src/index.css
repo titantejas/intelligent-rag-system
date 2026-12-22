@@ -1,0 +1,99 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+:root {
+    font-family: 'DM Sans', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    color-scheme: dark;
+    --bg: #0a1020;
+    --surface: #111a2d;
+    --surface-raised: #17233a;
+    --surface-soft: #1c2a43;
+    --text: #edf3ff;
+    --muted: #9aaac3;
+    --subtle: #71829d;
+    --border: #283852;
+    --border-strong: #3a4d6b;
+    --primary: #6d9cff;
+    --primary-strong: #4f83f1;
+    --success: #34d399;
+    --danger: #fb7185;
+    --shadow: 0 18px 50px rgba(0,0,0,.18);
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f3f6fc;
+    --surface: #ffffff;
+    --surface-raised: #f8faff;
+    --surface-soft: #edf2fb;
+    --text: #17233a;
+    --muted: #5d6b82;
+    --subtle: #7a879b;
+    --border: #dce4f0;
+    --border-strong: #c5d1e2;
+    --primary: #2864d7;
+    --primary-strong: #1f55bd;
+    --success: #087b55;
+    --danger: #c33c55;
+    --shadow: 0 18px 50px rgba(30,50,80,.08);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; background: var(--bg); color: var(--text); transition: background .2s ease, color .2s ease; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .58; }
+a { color: var(--primary); }
+
+/* Shared dashboard shell */
+.dashboard-page { min-height: 100vh; background: var(--bg); color: var(--text); }
+.dashboard-header { position: sticky; top: 0; z-index: 20; min-height: 76px; padding: 12px clamp(18px, 4vw, 64px); display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(16px); }
+.dashboard-brand { color: var(--primary); font-family: Manrope, sans-serif; font-size: 17px; font-weight: 800; letter-spacing: 1.7px; }
+.dashboard-subtitle { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.dashboard-user { display: flex; align-items: center; gap: 12px; }
+.dashboard-user-info { display: flex; flex-direction: column; gap: 3px; text-align: right; }
+.dashboard-user-info strong { font-size: 13px; }
+.dashboard-user-info span { color: var(--muted); font-size: 11px; }
+.role-user, .role-admin { font-size: 10px; font-weight: 800; letter-spacing: .8px; }
+.role-user { color: var(--primary); }
+.role-admin { color: #e8ad42; }
+.theme-toggle, .logout-button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 13px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-raised); color: var(--text); font-size: 12px; font-weight: 700; transition: .2s ease; }
+.theme-toggle:hover, .logout-button:hover { border-color: var(--primary); transform: translateY(-1px); }
+.theme-toggle span:first-child { font-size: 17px; }
+.dashboard-content { width: min(1440px, 92%); margin: 0 auto; padding: 34px 0 64px; }
+.dashboard-welcome { margin-bottom: 24px; }
+.dashboard-welcome h1 { margin: 0 0 7px; font: 800 clamp(25px, 3vw, 32px) Manrope, sans-serif; letter-spacing: -.8px; }
+.dashboard-welcome p { margin: 0; color: var(--muted); font-size: 14px; }
+.admin-stats { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-bottom: 25px; }
+.admin-stat-card { padding: 20px 22px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+.admin-stat-card span { color: var(--muted); font-size: 12px; }
+.admin-stat-card strong { display: block; margin-top: 8px; font: 800 30px Manrope, sans-serif; }
+
+/* Authentication */
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 15% 10%, rgba(70,120,230,.18), transparent 34%), var(--bg); color: var(--text); }
+.auth-card { width: 100%; max-width: 440px; padding: 36px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
+.auth-brand { color: var(--primary); font: 800 17px Manrope, sans-serif; letter-spacing: 1.6px; }
+.auth-card h1 { margin: 24px 0 7px; font: 800 28px Manrope, sans-serif; }
+.auth-card p { margin: 0 0 24px; color: var(--muted); }
+.auth-card label { display: block; margin: 15px 0 7px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.auth-card input { width: 100%; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 10px; outline: none; background: var(--bg); color: var(--text); }
+.auth-card input:focus, textarea:focus, select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent); }
+.auth-button { width: 100%; margin-top: 23px; padding: 13px; border: 0; border-radius: 10px; background: var(--primary-strong); color: white; font-weight: 800; }
+.auth-button:hover { filter: brightness(1.08); }
+.auth-footer { margin-top: 20px; color: var(--muted); text-align: center; font-size: 13px; }
+.auth-footer a { font-weight: 700; text-decoration: none; }
+.auth-error, .auth-success { padding: 12px 14px; margin: 12px 0; border-radius: 10px; font-size: 13px; }
+.auth-error { background: color-mix(in srgb, var(--danger) 13%, var(--surface)); color: var(--danger); }
+.auth-success { background: color-mix(in srgb, var(--success) 13%, var(--surface)); color: var(--success); }
+.auth-loading { min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); }
+
+@media (max-width: 680px) {
+    .dashboard-header { align-items: flex-start; flex-direction: column; padding: 13px 18px; }
+    .dashboard-user { width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+    .dashboard-user-info { margin-right: auto; text-align: left; }
+    .admin-stats { grid-template-columns: 1fr; }
+    .dashboard-content { width: calc(100% - 32px); padding-top: 24px; }
+    .auth-card { padding: 26px 22px; }
+}
