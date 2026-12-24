@@ -1,7 +1,6 @@
 
 from pathlib import Path
 from typing import List
-import shutil
 
 from fastapi import (
     APIRouter,
@@ -28,6 +27,10 @@ from app.utils.file_utils import (
     generate_document_id,
     get_upload_path,
 )
+
+
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MiB per file
+UPLOAD_CHUNK_BYTES = 1024 * 1024
 
 
 router = APIRouter(
@@ -111,22 +114,35 @@ async def upload_documents(
                 filename,
             )
 
-            # 3. Save uploaded file.
+            # 3. Save uploaded file with a hard streaming size limit.
             file.file.seek(0)
-
+            file_size = 0
             with open(file_path, "wb") as destination:
-                shutil.copyfileobj(
-                    file.file,
-                    destination,
-                )
-
-            file_size = file_path.stat().st_size
+                while True:
+                    chunk = file.file.read(UPLOAD_CHUNK_BYTES)
+                    if not chunk:
+                        break
+                    file_size += len(chunk)
+                    if file_size > MAX_UPLOAD_BYTES:
+                        raise HTTPException(
+                            status_code=413,
+                            detail=f"File exceeds the 20 MiB limit: {filename}",
+                        )
+                    destination.write(chunk)
 
             if file_size == 0:
                 raise HTTPException(
                     status_code=400,
                     detail=f"Uploaded file is empty: {filename}",
                 )
+
+            # Validate common file signatures rather than trusting MIME metadata.
+            with open(file_path, "rb") as uploaded:
+                header = uploaded.read(8)
+            if extension == ".pdf" and not header.startswith(b"%PDF-"):
+                raise HTTPException(status_code=400, detail=f"Invalid PDF file: {filename}")
+            if extension == ".docx" and not header.startswith(b"PK\\x03\\x04"):
+                raise HTTPException(status_code=400, detail=f"Invalid DOCX file: {filename}")
 
             # 4. Extract document content.
             extracted = extract_document_text(
@@ -211,7 +227,7 @@ async def upload_documents(
             raise HTTPException(
                 status_code=500,
                 detail=(
-                    f"Failed to process {file.filename}: {str(exc)}"
+                    f"Failed to process {file.filename}. Check the file format and try again."
                 ),
             ) from exc
 
