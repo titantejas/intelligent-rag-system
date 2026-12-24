@@ -1,3 +1,7 @@
+# Intelligent RAG System
+
+A locally hosted document question-answering platform using FastAPI, OCR and document extraction, embeddings, ChromaDB and local LLMs. It includes JWT authentication, user-specific document management and administrator access.
+
 # RAG System --- Intelligent PDF Analysis with Local AI
 
 A locally hosted Retrieval-Augmented Generation (RAG) application for
