@@ -1,8 +1,6 @@
 
-import torch
 from functools import lru_cache
 
-from sentence_transformers import SentenceTransformer
 from app.core.paths import MODEL_DIR
 
 EMBEDDING_MODEL_NAME = "BAAI/bge-small-en-v1.5"
@@ -10,7 +8,12 @@ MODEL_PATH = MODEL_DIR / "bge-small-en-v1.5"
 
 
 @lru_cache(maxsize=1)
-def get_embedding_model() -> SentenceTransformer:
+def get_embedding_model():
+
+    # Load heavy ML libraries only when embeddings are needed.
+    import torch
+    from sentence_transformers import SentenceTransformer
+
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
     if MODEL_PATH.exists():
@@ -33,9 +36,7 @@ def get_embedding_model() -> SentenceTransformer:
     return model
 
 
-def generate_embeddings(
-    texts: list[str],
-) -> list[list[float]]:
+def generate_embeddings(texts: list[str]) -> list[list[float]]:
 
     if not texts:
         return []
