@@ -1,7 +1,6 @@
 
 import torch
 from functools import lru_cache
-from pathlib import Path
 
 from sentence_transformers import SentenceTransformer
 from app.core.paths import MODEL_DIR
@@ -14,20 +13,23 @@ MODEL_PATH = MODEL_DIR / "bge-small-en-v1.5"
 def get_embedding_model() -> SentenceTransformer:
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"Embedding model not found: {MODEL_PATH}"
+    if MODEL_PATH.exists():
+        print(f"Loading local embedding model: {MODEL_PATH}")
+
+        model = SentenceTransformer(
+            str(MODEL_PATH),
+            device=device,
+            local_files_only=True,
+        )
+    else:
+        print(f"Downloading embedding model: {EMBEDDING_MODEL_NAME}")
+
+        model = SentenceTransformer(
+            EMBEDDING_MODEL_NAME,
+            device=device,
         )
 
-    print(f"Loading embedding model: {MODEL_PATH}")
     print(f"Embedding device: {device}")
-
-    model = SentenceTransformer(
-        str(MODEL_PATH),
-        device=device,
-        local_files_only=True,
-    )
-
     return model
 
 

@@ -1,28 +1,68 @@
 
+import os
+
 from langchain_ollama import ChatOllama
+from langchain_openai import ChatOpenAI
 
 
-LLM_MODEL_NAME = "llama3.2:3b"
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
+
+LLM_MODEL_NAME = os.getenv(
+    "OLLAMA_MODEL",
+    "llama3.2:3b"
+)
+
+OPENROUTER_MODEL = os.getenv(
+    "OPENROUTER_MODEL",
+    "openrouter/free"
+)
 
 NO_ANSWER = (
     "I could not find the answer in the uploaded documents."
 )
 
 
-def get_llm(model_name: str = LLM_MODEL_NAME) -> ChatOllama:
-    return ChatOllama(
-        model=model_name,
-        temperature=0.0,
-        num_ctx=2048,
-        num_gpu=0,
-        keep_alive="5m",
+def get_llm(model_name: str | None = None):
+
+    if LLM_PROVIDER == "ollama":
+        return ChatOllama(
+            model=model_name or LLM_MODEL_NAME,
+            temperature=0.0,
+            num_ctx=2048,
+            num_gpu=0,
+            keep_alive="5m",
+        )
+
+    if LLM_PROVIDER == "openrouter":
+
+        api_key = os.getenv("OPENROUTER_API_KEY")
+
+        if not api_key:
+            raise RuntimeError(
+                "OPENROUTER_API_KEY is not configured."
+            )
+
+        return ChatOpenAI(
+            model=model_name or OPENROUTER_MODEL,
+            api_key=api_key,
+            base_url="https://openrouter.ai/api/v1",
+            temperature=0.0,
+            max_tokens=1024,
+            default_headers={
+                "HTTP-Referer": "https://intelligent-rag-system.onrender.com",
+                "X-Title": "Intelligent PDF RAG System",
+            },
+        )
+
+    raise ValueError(
+        f"Unsupported LLM_PROVIDER: {LLM_PROVIDER}"
     )
 
 
 def generate_answer(
     question: str,
     context: str,
-    model_name: str = LLM_MODEL_NAME,
+    model_name: str | None = None,
 ) -> str:
 
     llm = get_llm(model_name)

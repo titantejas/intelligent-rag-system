@@ -1,11 +1,18 @@
 
+import os
 import time
 from typing import Any
 
 from app.services.llm import generate_answer, NO_ANSWER
 
 
-MODEL_CONFIG = [
+LLM_PROVIDER = os.getenv(
+    "LLM_PROVIDER",
+    "ollama"
+).strip().lower()
+
+
+OLLAMA_MODEL_CONFIG = [
     {
         "name": "Llama 3.2",
         "model": "llama3.2:3b",
@@ -21,15 +28,36 @@ MODEL_CONFIG = [
 ]
 
 
+OPENROUTER_MODEL_CONFIG = [
+    {
+        "name": "OpenRouter Free",
+        "model": os.getenv(
+            "OPENROUTER_MODEL",
+            "openrouter/free"
+        ),
+    }
+]
+
+
 def generate_multi_model_answers(
     question: str,
     context: str,
 ) -> list[dict[str, Any]]:
 
+    if LLM_PROVIDER == "ollama":
+        model_config = OLLAMA_MODEL_CONFIG
+
+    elif LLM_PROVIDER == "openrouter":
+        model_config = OPENROUTER_MODEL_CONFIG
+
+    else:
+        raise ValueError(
+            f"Unsupported LLM_PROVIDER: {LLM_PROVIDER}"
+        )
+
     results = []
 
-    # Sequential execution to reduce GPU memory pressure.
-    for config in MODEL_CONFIG:
+    for config in model_config:
 
         start_time = time.perf_counter()
 
