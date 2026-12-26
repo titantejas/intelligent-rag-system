@@ -1,7 +1,7 @@
 import os
 import sys
 from pathlib import Path
-
+from app.db_init import initialize_database
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
@@ -19,6 +19,10 @@ app = FastAPI(
     description="Multi-PDF Retrieval-Augmented Generation API",
     version="1.0.0",
 )
+
+@app.on_event("startup")
+def startup_event():
+    initialize_database()
 
 FRONTEND_ORIGINS = [
     origin.strip()
