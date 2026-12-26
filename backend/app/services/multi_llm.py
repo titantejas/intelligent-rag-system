@@ -1,16 +1,25 @@
 
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
-from app.services.llm import generate_answer, NO_ANSWER
+from app.services.llm import generate_answer
 
+
+# ==========================================================
+# PROVIDER CONFIGURATION
+# ==========================================================
 
 LLM_PROVIDER = os.getenv(
     "LLM_PROVIDER",
-    "ollama"
+    "ollama",
 ).strip().lower()
 
+
+# ==========================================================
+# LOCAL OLLAMA MODELS
+# ==========================================================
 
 OLLAMA_MODEL_CONFIG = [
     {
@@ -28,16 +37,86 @@ OLLAMA_MODEL_CONFIG = [
 ]
 
 
+# ==========================================================
+# OPENROUTER CLOUD MODELS
+# ==========================================================
+
 OPENROUTER_MODEL_CONFIG = [
     {
-        "name": "OpenRouter Free",
+        "name": "Nemotron 3.5 Lightning",
         "model": os.getenv(
-            "OPENROUTER_MODEL",
-            "openrouter/free"
+            "OPENROUTER_MODEL_1",
+            "nvidia/nemotron-3.5-lightning:free",
         ),
-    }
+    },
+    {
+        "name": "GLM 5.3",
+        "model": os.getenv(
+            "OPENROUTER_MODEL_2",
+            "z-ai/glm-5.3:free",
+        ),
+    },
+    {
+        "name": "Nemotron 3.5 Super VL",
+        "model": os.getenv(
+            "OPENROUTER_MODEL_3",
+            "nvidia/nemotron-3.5-super-vl:free",
+        ),
+    },
 ]
 
+
+# ==========================================================
+# GENERATE ONE MODEL ANSWER
+# ==========================================================
+
+def _generate_single_answer(
+    config: dict,
+    question: str,
+    context: str,
+) -> dict[str, Any]:
+
+    start_time = time.perf_counter()
+
+    try:
+        answer = generate_answer(
+            question=question,
+            context=context,
+            model_name=config["model"],
+        )
+
+        elapsed = time.perf_counter() - start_time
+
+        return {
+            "model_name": config["name"],
+            "model_id": config["model"],
+            "answer": answer,
+            "response_time_seconds": round(elapsed, 2),
+            "status": "success",
+            "error": None,
+        }
+
+    except Exception as error:
+
+        elapsed = time.perf_counter() - start_time
+
+        print(
+            f"Model {config['name']} failed: {error}"
+        )
+
+        return {
+            "model_name": config["name"],
+            "model_id": config["model"],
+            "answer": None,
+            "response_time_seconds": round(elapsed, 2),
+            "status": "failed",
+            "error": str(error),
+        }
+
+
+# ==========================================================
+# GENERATE MULTI-MODEL ANSWERS
+# ==========================================================
 
 def generate_multi_model_answers(
     question: str,
@@ -55,41 +134,44 @@ def generate_multi_model_answers(
             f"Unsupported LLM_PROVIDER: {LLM_PROVIDER}"
         )
 
-    results = []
+    results = {}
 
-    for config in model_config:
+    # Run all three models concurrently.
+    with ThreadPoolExecutor(
+        max_workers=len(model_config)
+    ) as executor:
 
-        start_time = time.perf_counter()
+        future_map = {
+            executor.submit(
+                _generate_single_answer,
+                config,
+                question,
+                context,
+            ): index
+            for index, config in enumerate(model_config)
+        }
 
-        try:
-            answer = generate_answer(
-                question=question,
-                context=context,
-                model_name=config["model"],
-            )
+        for future in as_completed(future_map):
 
-            elapsed = time.perf_counter() - start_time
+            index = future_map[future]
 
-            results.append({
-                "model_name": config["name"],
-                "model_id": config["model"],
-                "answer": answer,
-                "response_time_seconds": round(elapsed, 2),
-                "status": "success",
-                "error": None,
-            })
+            try:
+                results[index] = future.result()
 
-        except Exception as error:
+            except Exception as error:
+                config = model_config[index]
 
-            elapsed = time.perf_counter() - start_time
+                results[index] = {
+                    "model_name": config["name"],
+                    "model_id": config["model"],
+                    "answer": None,
+                    "response_time_seconds": 0.0,
+                    "status": "failed",
+                    "error": str(error),
+                }
 
-            results.append({
-                "model_name": config["name"],
-                "model_id": config["model"],
-                "answer": None,
-                "response_time_seconds": round(elapsed, 2),
-                "status": "failed",
-                "error": str(error),
-            })
-
-    return results
+    # Preserve the configured model order in the API response.
+    return [
+        results[index]
+        for index in range(len(model_config))
+    ]
