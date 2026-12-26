@@ -28,7 +28,7 @@ OCR_LANGUAGE = os.getenv(
 OCR_DPI = int(
     os.getenv(
         "OCR_DPI",
-        "200",
+        "150",
     )
 )
 
@@ -92,11 +92,11 @@ def is_ocr_available() -> bool:
 # OCR PAGE
 # ==========================================================
 
-def ocr_page(
-    page,
-) -> str:
+
+def ocr_page(page) -> str:
     """
-    Convert a PDF page to an image and run Tesseract OCR.
+    Convert one PDF page to an image and run OCR.
+    Release temporary image resources after processing.
     """
 
     zoom = OCR_DPI / 72
@@ -111,27 +111,28 @@ def ocr_page(
         alpha=False,
     )
 
-    image_bytes = pixmap.tobytes(
-        "png"
-    )
+    image_bytes = pixmap.tobytes("png")
 
-    image = Image.open(
-    io.BytesIO(
-        image_bytes
-    )
+    image = None
 
-    )
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as source:
+            image = source.convert("RGB")
 
-    image = image.convert(
-        "RGB"
-    )
+        text = pytesseract.image_to_string(
+            image,
+            lang=OCR_LANGUAGE,
+        )
 
-    text = pytesseract.image_to_string(
-        image,
-        lang=OCR_LANGUAGE,
-    )
+        return text.strip()
 
-    return text.strip()
+    finally:
+        if image is not None:
+            image.close()
+
+        del image_bytes
+        del pixmap
+
 
 
 # ==========================================================
